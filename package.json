@@ -1,0 +1,214 @@
+{
+  "name": "kiro-glass-effects",
+  "displayName": "kiro-glass-effects",
+  "description": "Translucency and glass effects for Kiro IDE",
+  "version": "0.0.1",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "kiroGlass.toggleMode",         "title": "Kiro Glass: Cycle Transparency Mode" },
+      { "command": "kiroGlass.setMode.none",       "title": "Kiro Glass: Disable Effects" },
+      { "command": "kiroGlass.setMode.pure",       "title": "Kiro Glass: Pure Transparency" },
+      { "command": "kiroGlass.setMode.frosted",    "title": "Kiro Glass: Frosted Glass" },
+      { "command": "kiroGlass.setMode.liquid",     "title": "Kiro Glass: Liquid Glass" },
+      { "command": "kiroGlass.openSettings",       "title": "Kiro Glass: Open Visual Settings" },
+      { "command": "kiroGlass.resetDefaults",      "title": "Kiro Glass: Reset to Defaults" },
+      { "command": "kiroGlass.chooseWallpaper",    "title": "Kiro Glass: Select Wallpaper Image" },
+      { "command": "kiroGlass.removeWallpaper",    "title": "Kiro Glass: Remove Wallpaper" },
+      { "command": "kiroGlass.repairInstallation", "title": "Kiro Glass: Repair Workbench Files" }
+    ],
+    "configuration": {
+      "title": "Kiro Glass Effects",
+      "properties": {
+        "kiroGlass.transparencyMode": {
+          "type": "string",
+          "enum": ["none", "pure", "frosted", "liquid"],
+          "default": "none",
+          "description": "Transparency compositing mode. 'none' disables all effects."
+        },
+        "kiroGlass.wallpaperPath": {
+          "type": "string",
+          "default": "",
+          "description": "Absolute path to an image file used as the workbench wallpaper. Supported formats: PNG, JPEG, WebP, GIF, SVG."
+        },
+        "kiroGlass.applyEffectsToWallpaper": {
+          "type": "boolean",
+          "default": true,
+          "description": "When true, the active transparency effects are also composited onto the wallpaper layer."
+        },
+        "kiroGlass.opacityLevel": {
+          "type": "number",
+          "default": 0.85,
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "Base alpha value of the background fill applied to all targeted workbench panels. 0.0 = fully transparent, 1.0 = fully opaque."
+        },
+        "kiroGlass.blurIntensity": {
+          "type": "integer",
+          "default": 8,
+          "minimum": 0,
+          "maximum": 30,
+          "description": "Gaussian blur radius in CSS pixels applied via backdrop-filter in frosted and liquid modes."
+        },
+        "kiroGlass.tintColor": {
+          "type": "string",
+          "default": "rgba(255, 255, 255, 0.03)",
+          "description": "CSS color value overlaid on the glass panels' pseudo-element layer."
+        },
+        "kiroGlass.noiseGranularity": {
+          "type": "number",
+          "default": 0.15,
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "Opacity of the noise texture overlay in frosted mode. 0.0 = no noise, 1.0 = full noise."
+        },
+        "kiroGlass.textShadow": {
+          "type": "string",
+          "enum": ["auto", "on", "off"],
+          "default": "auto",
+          "description": "'auto' enables text shadow when opacity is below 0.7 to improve legibility."
+        },
+        "kiroGlass.enforceContrast": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically increase panel opacity when estimated contrast ratio falls below WCAG AA (4.5:1)."
+        },
+        "kiroGlass.respectReducedMotion": {
+          "type": "boolean",
+          "default": true,
+          "description": "Disable fluid animation and set refractionScale to 0 when the OS reports prefers-reduced-motion: reduce."
+        },
+        "kiroGlass.windowsBackend": {
+          "type": "string",
+          "enum": ["auto", "mica", "acrylic", "transparent", "none"],
+          "default": "auto",
+          "description": "Windows native transparency backend. 'auto' selects Mica on Windows 11, Acrylic on Windows 10, transparent on older."
+        },
+        "kiroGlass.liquidSettings": {
+          "type": "object",
+          "default": {
+            "refractionScale": 55.0,
+            "waveDistortion": { "baseFrequencyX": 0.009, "baseFrequencyY": 0.011 },
+            "turbulenceOctaves": 2,
+            "turbulenceSeed": 8,
+            "fluidAnimationSpeed": 0.0,
+            "ambientLightAngle": 135,
+            "dynamicTinting": true,
+            "specularIntensity": 0.87,
+            "blendMode": "screen"
+          },
+          "description": "Liquid glass mode SVG filter pipeline settings.",
+          "properties": {
+            "refractionScale": {
+              "type": "number",
+              "default": 55.0,
+              "minimum": 0.0,
+              "maximum": 120.0,
+              "description": "Maps to the scale attribute of the feDisplacementMap SVG filter primitive. Higher = more refraction distortion."
+            },
+            "waveDistortion": {
+              "type": "object",
+              "properties": {
+                "baseFrequencyX": {
+                  "type": "number",
+                  "default": 0.009,
+                  "minimum": 0.001,
+                  "maximum": 0.1,
+                  "description": "X-axis base frequency for the feTurbulence fractal noise."
+                },
+                "baseFrequencyY": {
+                  "type": "number",
+                  "default": 0.011,
+                  "minimum": 0.001,
+                  "maximum": 0.1,
+                  "description": "Y-axis base frequency for the feTurbulence fractal noise."
+                }
+              }
+            },
+            "turbulenceOctaves": {
+              "type": "integer",
+              "default": 2,
+              "minimum": 1,
+              "maximum": 6,
+              "description": "numOctaves for the feTurbulence primitive. Higher values add detail but significantly increase CPU cost."
+            },
+            "turbulenceSeed": {
+              "type": "integer",
+              "default": 8,
+              "minimum": 0,
+              "maximum": 9999,
+              "description": "seed for the feTurbulence primitive. Change to get a different noise topology."
+            },
+            "fluidAnimationSpeed": {
+              "type": "number",
+              "default": 0.0,
+              "minimum": 0.0,
+              "maximum": 5.0,
+              "description": "Seconds per animation cycle. 0.0 = static (no animation). Higher = slower cycle."
+            },
+            "ambientLightAngle": {
+              "type": "integer",
+              "default": 135,
+              "minimum": 0,
+              "maximum": 360,
+              "description": "Simulated light source direction in degrees. 0 = 12 o'clock, measured clockwise."
+            },
+            "dynamicTinting": {
+              "type": "boolean",
+              "default": true,
+              "description": "Sample the wallpaper beneath each panel to derive a dynamic tint color."
+            },
+            "specularIntensity": {
+              "type": "number",
+              "default": 0.87,
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "description": "Opacity of the bright-edge inset highlight on the specular layer."
+            },
+            "blendMode": {
+              "type": "string",
+              "enum": ["screen", "normal", "overlay", "soft-light", "multiply"],
+              "default": "screen",
+              "description": "Blend mode for the feBlend SVG primitive that precedes the displacement step."
+            }
+          }
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run package",
+    "compile": "webpack",
+    "watch": "webpack --watch",
+    "package": "webpack --mode production --devtool hidden-source-map",
+    "compile-tests": "tsc -p . --outDir out",
+    "watch-tests": "tsc -p . -w --outDir out",
+    "pretest": "npm run compile-tests && npm run compile && npm run lint",
+    "lint": "eslint src",
+    "test": "vscode-test"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.90.0",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "24.x",
+    "typescript-eslint": "^8.61.1",
+    "eslint": "^10.5.0",
+    "typescript": "^6.0.3",
+    "ts-loader": "^9.6.2",
+    "webpack": "^5.107.2",
+    "webpack-cli": "^7.0.3",
+    "@vscode/test-cli": "^0.0.15",
+    "@vscode/test-electron": "^3.0.0"
+  },
+  "overrides": {
+    "diff": "^8.0.4",
+    "serialize-javascript": "^7.0.6"
+  }
+}
